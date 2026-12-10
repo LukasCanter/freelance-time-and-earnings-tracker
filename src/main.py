@@ -39,10 +39,7 @@ def add_project(projects):
         if rate <= 0:
             raise ValueError("Rate must be positive")
 
-    id = len(projects) + 1
-    ids = [project.id for project in projects]
-    if id in ids:
-        id = max(ids) + 1
+    id = max((project.id for project in projects), default=0) + 1
 
     new_project = Project(id, name, pay_type, rate)
 
@@ -429,7 +426,7 @@ def main():
             except: 
                 print("Invalid input. Please try again.")
                 continue
-            if sub_choice not in range(1, len(menu) + 1):
+            if sub_choice not in range(1, len(submenu) + 1):
                 print("Invalid choice. Please try again.")
                 continue
 
