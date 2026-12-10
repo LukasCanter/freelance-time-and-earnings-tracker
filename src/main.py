@@ -194,6 +194,16 @@ def start_break(sessions, breaks):
     if start_datetime < datetime.datetime.fromisoformat(active_session["start"]):
         raise BreakError(f"Start time must be after the session start time: {active_session['start']}.")
 
+    for other_break in breaks:
+        if other_break["session_id"] != active_session["id"] or other_break["status"] != "finished":
+            continue
+
+        other_break_start = datetime.datetime.fromisoformat(other_break["start"])
+        other_break_end = datetime.datetime.fromisoformat(other_break["end"])
+
+        if other_break_start <= start_datetime < other_break_end:
+            raise BreakError(f"Break {other_break['id']} is from {other_break_start} to {other_break_end}. Choose a start time before {other_break_start} or at or after {other_break_end}.")
+
     id = len(breaks) + 1
     ids = [b["id"] for b in breaks]
     if id in ids:
@@ -243,7 +253,7 @@ def end_break(sessions, breaks):
         other_break_end = datetime.datetime.fromisoformat(other_break["end"])
 
         if (break_start < other_break_end and end_datetime > other_break_start):
-            raise BreakError(f"This break overlaps break ID {other_break['id']}. Break {other_break['id']} is from {other_break_start} to {other_break_end}. You must end the break after that time.")
+            raise BreakError(f"Break {other_break['id']} is from {other_break_start} to {other_break_end}. You must end the break at or before {other_break_start}.")
     
     break_["end"] = end_datetime.isoformat(" ", 'seconds')
     break_["status"] = "finished"
