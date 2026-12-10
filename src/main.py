@@ -230,9 +230,20 @@ def end_break(sessions, breaks):
     except (ValueError, FutureTimestampError) as e:
         raise BreakError(str(e)) from e
     
-    start = datetime.datetime.fromisoformat(session["start"])
-    if end_datetime <= start:
-        raise EndSessionError(f"End time {end_datetime} must be after start time {start}.")
+    break_start = datetime.datetime.fromisoformat(break_["start"])
+    if end_datetime <= break_start:
+        raise BreakError(f"Break end time must be after {break_start}.")
+
+    # Check if the break end time is overlapping a finished break in the same session
+    for other_break in breaks:
+        if other_break["session_id"] != session["id"] or other_break["status"] != "finished":
+            continue
+
+        other_break_start = datetime.datetime.fromisoformat(other_break["start"])
+        other_break_end = datetime.datetime.fromisoformat(other_break["end"])
+
+        if (break_start < other_break_end and end_datetime > other_break_start):
+            raise BreakError(f"This break overlaps break ID {other_break['id']}. Break {other_break['id']} is from {other_break_start} to {other_break_end}. You must end the break after that time.")
     
     break_["end"] = end_datetime.isoformat(" ", 'seconds')
     break_["status"] = "finished"
