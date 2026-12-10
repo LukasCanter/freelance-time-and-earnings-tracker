@@ -103,7 +103,7 @@ class EndSessionError(Exception):
 def end_session(sessions, breaks):
     active_sessions = [s for s in sessions if s["status"] == "active"]
 
-    # Only one active session is allowed at a time, so if there are multiple, we can just take the first one. If there are none, we raise an error.
+    # Only one active session is allowed at a time, so take the first one. If there are none, raise an error
     if not active_sessions:
         raise ValueError("No active session found.")
     session = active_sessions[0]  # Only one at a time
@@ -150,7 +150,7 @@ class FutureTimestampError(Exception):
     pass
 
 def read_timestamp(timestamp_string):
-    """Parse YYYY-MM-DD HH:MM:SS or use the current time on blank input."""
+    """Parse YYYY-MM-DD HH:MM:SS to a datetime obj, or get the current (date)time from blank/falsy values."""
     now = datetime.datetime.now().replace(microsecond=0)
     if not timestamp_string:
         return now
