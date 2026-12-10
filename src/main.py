@@ -272,13 +272,20 @@ def edit_session(sessions, breaks):
 
     session = session[0]  # Get the first (AND ONLY) matching session
 
+    if session["status"] == "active":
+        raise ValueError("Cannot edit an active session.")
+
     new_start_input = input(f"Enter new start datetime ({TIMESTAMP_EXAMPLE}) or leave blank to skip: ").strip()
     new_end_input = input(f"Enter new end datetime ({TIMESTAMP_EXAMPLE}) or leave blank to skip: ").strip()
+    new_start_datetime = None
+    new_end_datetime = None
+
+    session_copy = session.copy()  # Create a copy of the session to validate changes before saving
 
     if new_start_input:
         try:
             new_start_datetime = read_timestamp(new_start_input)
-            session["start"] = new_start_datetime.isoformat(" ", 'seconds')
+            session_copy["start"] = new_start_datetime.isoformat(" ", 'seconds')
         except (ValueError, FutureTimestampError) as e:
             raise ValueError(str(e)) from e
 
@@ -287,7 +294,7 @@ def edit_session(sessions, breaks):
     if new_end_input:
         try:
             new_end_datetime = read_timestamp(new_end_input)
-            session["end"] = new_end_datetime.isoformat(" ", 'seconds')
+            session_copy["end"] = new_end_datetime.isoformat(" ", 'seconds')
         except (ValueError, FutureTimestampError) as e:
             raise ValueError(str(e)) from e
 
@@ -295,6 +302,21 @@ def edit_session(sessions, breaks):
 
     if end_datetime <= start_datetime:
         raise ValueError(f"End time {end_datetime} must be after start time {start_datetime}.")
+
+    session_breaks = [b for b in breaks if b["session_id"] == session["id"]]
+    breaks_out_of_bounds = []
+    for break_ in session_breaks:
+        break_start = datetime.datetime.fromisoformat(break_["start"])
+        break_end = datetime.datetime.fromisoformat(break_["end"])
+        if break_start < start_datetime or break_end > end_datetime:
+            breaks_out_of_bounds.append(f"Break ID {break_['id']} is outside the new session time range. Your session must start at or before {break_start} and end at or after {break_end}.")
+
+    if breaks_out_of_bounds:
+        raise ValueError("\n".join(breaks_out_of_bounds))
+
+    # If all validations pass, update the session
+    session["start"] = session_copy["start"]
+    session["end"] = session_copy["end"]
 
     save_sessions(sessions)
 
